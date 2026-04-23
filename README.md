@@ -206,8 +206,8 @@ Response (200 OK):
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/your-username/atlas-ledger.git
-   cd atlas-ledger
+   git clone https://github.com/wsethw/Financial-Ledger-with-Cryptographic-Audit
+   cd Financial-Ledger-with-Cryptographic-Audit
    ```
 
 2. **Set up environment variables**
