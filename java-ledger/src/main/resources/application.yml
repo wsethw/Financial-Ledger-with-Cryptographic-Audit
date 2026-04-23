@@ -1,0 +1,59 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: java-ledger
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/ledger_db}
+    username: ${SPRING_DATASOURCE_USERNAME:ledger}
+    password: ${SPRING_DATASOURCE_PASSWORD:ledger}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:redis-primary}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 3s
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: ledger
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+        order_updates: true
+        order_inserts: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+ledger:
+  redis:
+    primary-address: ${LEDGER_REDIS_PRIMARY_ADDRESS:redis://redis-primary:6379}
+    redlock-addresses: ${LEDGER_REDIS_REDLOCK_ADDRESSES:redis://redis-primary:6379,redis://redis-redlock-1:6379,redis://redis-redlock-2:6379}
+  lock:
+    wait-time: 5s
+    lease-time: 15s
+  concurrency:
+    max-retries: ${LEDGER_MAX_RETRIES:12}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-system}]"
+  level:
+    com.portfolio.ledger: INFO

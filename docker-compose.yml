@@ -1,0 +1,166 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ledger-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ledger_db}
+      POSTGRES_USER: ${POSTGRES_USER:-ledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ledger}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - ledger-net
+
+  redis-primary:
+    image: redis:7.2-alpine
+    container_name: ledger-redis-primary
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PRIMARY_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - ledger-net
+
+  redis-redlock-1:
+    image: redis:7.2-alpine
+    container_name: ledger-redis-redlock-1
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "${REDIS_REDLOCK_1_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - ledger-net
+
+  redis-redlock-2:
+    image: redis:7.2-alpine
+    container_name: ledger-redis-redlock-2
+    command: ["redis-server", "--appendonly", "no"]
+    ports:
+      - "${REDIS_REDLOCK_2_PORT:-6381}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - ledger-net
+
+  java-ledger:
+    build:
+      context: ./java-ledger
+    container_name: java-ledger
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ledger_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-ledger}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-ledger}
+      SPRING_DATA_REDIS_HOST: redis-primary
+      SPRING_DATA_REDIS_PORT: 6379
+      LEDGER_REDIS_PRIMARY_ADDRESS: redis://redis-primary:6379
+      LEDGER_REDIS_REDLOCK_ADDRESSES: redis://redis-primary:6379,redis://redis-redlock-1:6379,redis://redis-redlock-2:6379
+      LEDGER_MAX_RETRIES: ${LEDGER_MAX_RETRIES:-12}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-primary:
+        condition: service_healthy
+      redis-redlock-1:
+        condition: service_healthy
+      redis-redlock-2:
+        condition: service_healthy
+    ports:
+      - "${JAVA_LEDGER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - ledger-net
+
+  dotnet-audit:
+    build:
+      context: ./dotnet-audit
+    container_name: dotnet-audit
+    environment:
+      ASPNETCORE_URLS: http://+:8081
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-ledger_db};Username=${POSTGRES_USER:-ledger};Password=${POSTGRES_PASSWORD:-ledger}
+      ConnectionStrings__Redis: redis-primary:6379,abortConnect=false
+      Audit__RedisChannel: ledger:transaction:completed
+      Audit__FlushIntervalSeconds: ${AUDIT_FLUSH_INTERVAL_SECONDS:-60}
+      Audit__BlockSize: ${AUDIT_BLOCK_SIZE:-100}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-primary:
+        condition: service_healthy
+    ports:
+      - "${DOTNET_AUDIT_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/health | grep Healthy || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks:
+      - ledger-net
+
+  node-bff:
+    build:
+      context: ./node-bff
+    container_name: node-bff
+    environment:
+      PORT: 3000
+      JAVA_LEDGER_URL: http://java-ledger:8080
+      AUDIT_SERVICE_URL: http://dotnet-audit:8081
+      REDIS_URL: redis://redis-primary:6379
+      JWT_SECRET: ${JWT_SECRET:-super-secret-ledger-key}
+      BALANCE_CACHE_TTL_SECONDS: ${BALANCE_CACHE_TTL_SECONDS:-15}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-240}
+      SAMPLE_ACCOUNT_ID: ${SAMPLE_ACCOUNT_ID:-11111111-1111-1111-1111-111111111111}
+      COUNTERPART_ACCOUNT_ID: ${COUNTERPART_ACCOUNT_ID:-22222222-2222-2222-2222-222222222222}
+    depends_on:
+      redis-primary:
+        condition: service_healthy
+      java-ledger:
+        condition: service_healthy
+      dotnet-audit:
+        condition: service_healthy
+    ports:
+      - "${NODE_BFF_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health | grep ok || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks:
+      - ledger-net
+
+networks:
+  ledger-net:
+    driver: bridge
+
+volumes:
+  postgres-data:

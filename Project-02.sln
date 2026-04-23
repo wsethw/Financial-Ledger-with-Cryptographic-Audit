@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "dotnet-audit", "dotnet-audit\dotnet-audit.csproj", "{8E8CC239-57DC-26DB-6FB5-67DA8E0E2BA6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "dotnet-audit.Tests", "dotnet-audit.Tests\dotnet-audit.Tests.csproj", "{7306A5E1-A868-4E73-8F4D-4E9BD4D22435}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8E8CC239-57DC-26DB-6FB5-67DA8E0E2BA6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8E8CC239-57DC-26DB-6FB5-67DA8E0E2BA6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8E8CC239-57DC-26DB-6FB5-67DA8E0E2BA6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8E8CC239-57DC-26DB-6FB5-67DA8E0E2BA6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7306A5E1-A868-4E73-8F4D-4E9BD4D22435}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7306A5E1-A868-4E73-8F4D-4E9BD4D22435}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7306A5E1-A868-4E73-8F4D-4E9BD4D22435}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7306A5E1-A868-4E73-8F4D-4E9BD4D22435}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {16920D64-3309-4072-8EC9-A93E63890CC9}
+	EndGlobalSection
+EndGlobal

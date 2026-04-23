@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Atlas Ledger Control Room</title>
+    <meta name="description" content="High-integrity ledger dashboard with cryptographic audit verification.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <div class="hero__copy">
+          <p class="eyebrow">Control Room</p>
+          <h1>Atlas Ledger</h1>
+          <p class="hero__text">
+            Premium observability for a high-concurrency ledger with immutable audit blocks, deterministic integrity checks and operator-grade workflows.
+          </p>
+          <div class="hero__actions">
+            <button id="refreshOverview" class="button button--primary">Refresh live state</button>
+            <span id="lastRefresh" class="meta-pill">Awaiting sync</span>
+          </div>
+        </div>
+        <aside class="hero__status" aria-label="Platform posture">
+          <div class="status-card">
+            <span class="status-card__label">Request Trust</span>
+            <strong id="requestTrust">Secured by JWT</strong>
+            <p>Signed demo operator token, request correlation and guarded write routes.</p>
+          </div>
+          <div class="status-card">
+            <span class="status-card__label">Audit Chain</span>
+            <strong id="auditTrust">Waiting for blocks</strong>
+            <p>Merkle batches are recalculated on demand to prove historical integrity.</p>
+          </div>
+        </aside>
+      </header>
+
+      <main class="content">
+        <section class="metrics-grid" id="metricsGrid" aria-live="polite"></section>
+
+        <section class="panel-grid">
+          <article class="panel panel--wide">
+            <div class="panel__header">
+              <div>
+                <p class="eyebrow">Ledger Operations</p>
+                <h2>Execute money movement</h2>
+              </div>
+              <span class="meta-pill">ACID + Redlock + Optimistic Locking</span>
+            </div>
+            <div class="forms-grid">
+              <form class="operation-form" id="creditForm" novalidate>
+                <h3>Credit account</h3>
+                <label>
+                  <span>Target account</span>
+                  <select name="accountId" data-account-select></select>
+                </label>
+                <label>
+                  <span>Amount</span>
+                  <input type="number" name="amount" min="0.0001" step="0.0001" placeholder="125.5000" required>
+                </label>
+                <button class="button button--primary" type="submit">Post credit</button>
+              </form>
+
+              <form class="operation-form" id="debitForm" novalidate>
+                <h3>Debit account</h3>
+                <label>
+                  <span>Source account</span>
+                  <select name="accountId" data-account-select></select>
+                </label>
+                <label>
+                  <span>Amount</span>
+                  <input type="number" name="amount" min="0.0001" step="0.0001" placeholder="50.0000" required>
+                </label>
+                <button class="button button--primary" type="submit">Post debit</button>
+              </form>
+
+              <form class="operation-form operation-form--accent" id="transferForm" novalidate>
+                <h3>Transfer funds</h3>
+                <label>
+                  <span>From account</span>
+                  <select name="fromAccountId" data-account-select></select>
+                </label>
+                <label>
+                  <span>To account</span>
+                  <select name="toAccountId" data-account-select></select>
+                </label>
+                <label>
+                  <span>Amount</span>
+                  <input type="number" name="amount" min="0.0001" step="0.0001" placeholder="10.0000" required>
+                </label>
+                <label>
+                  <span>Idempotency key</span>
+                  <input type="text" name="idempotencyKey" minlength="8" maxlength="128" required>
+                </label>
+                <button class="button button--primary" type="submit">Execute transfer</button>
+              </form>
+            </div>
+            <div id="operationFeedback" class="feedback-panel feedback-panel--hidden" aria-live="polite"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel__header">
+              <div>
+                <p class="eyebrow">Health</p>
+                <h2>Platform posture</h2>
+              </div>
+              <button id="refreshHealth" class="button button--ghost" type="button">Refresh</button>
+            </div>
+            <div id="healthState" class="health-stack"></div>
+          </article>
+        </section>
+
+        <section class="panel-grid">
+          <article class="panel">
+            <div class="panel__header">
+              <div>
+                <p class="eyebrow">Accounts</p>
+                <h2>Live balances</h2>
+              </div>
+              <span class="meta-pill">Redis-backed reads</span>
+            </div>
+            <div id="accountsState" class="state-shell"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel__header">
+              <div>
+                <p class="eyebrow">Audit</p>
+                <h2>Merkle verification</h2>
+              </div>
+              <span class="meta-pill">Immutable proof blocks</span>
+            </div>
+            <form id="verifyForm" class="verify-form" novalidate>
+              <label>
+                <span>Block ID</span>
+                <input type="number" name="blockId" min="1" step="1" placeholder="1" required>
+              </label>
+              <button class="button button--secondary" type="submit">Verify integrity</button>
+            </form>
+            <div id="verifyResult" class="state-shell"></div>
+          </article>
+        </section>
+
+        <section class="panel-grid">
+          <article class="panel panel--wide">
+            <div class="panel__header">
+              <div>
+                <p class="eyebrow">Operations Trail</p>
+                <h2>Recent ledger activity</h2>
+              </div>
+              <span class="meta-pill">Operator-grade traceability</span>
+            </div>
+            <div id="transactionsState" class="state-shell"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel__header">
+              <div>
+                <p class="eyebrow">Audit Blocks</p>
+                <h2>Recent Merkle batches</h2>
+              </div>
+              <span class="meta-pill">Deterministic hashing</span>
+            </div>
+            <div id="blocksState" class="state-shell"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

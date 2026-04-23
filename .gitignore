@@ -1,0 +1,14 @@
+.env
+.DS_Store
+Thumbs.db
+
+java-ledger/target/
+
+dotnet-audit/bin/
+dotnet-audit/obj/
+dotnet-audit.Tests/bin/
+dotnet-audit.Tests/obj/
+
+node-bff/node_modules/
+
+coverage/
