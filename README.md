@@ -19,20 +19,6 @@ Atlas Ledger is a **portfolio-grade fintech platform** demonstrating three produ
 ## System Architecture
 <img width="3004" height="2602" alt="deepseek_mermaid_20260423_aeda74" src="https://github.com/user-attachments/assets/681d9037-ac9b-43c6-a825-aaa3b8bd6588" />
 
-```mermaid
-graph TD
-    User[User / Browser] -->|HTTPS| BFF[Node.js BFF]
-    BFF -->|JWT validation| BFF
-    BFF -->|Write: transfers| Java[Java Ledger]
-    BFF -->|Read: balances| RedisCache[(Redis Cache)]
-    Java -->|Persist| PG[(PostgreSQL)]
-    Java -->|Publish event via Redis Pub/Sub| RedisBroker[(Redis Broker)]
-    RedisBroker -->|Consume| DotNet[.NET Audit]
-    DotNet -->|Build Merkle blocks| PG
-    DotNet -->|Verify integrity| PG
-    BFF -->|Serve static files| Dashboard[Control Room Dashboard]
-```
-
 All services communicate asynchronously where appropriate, ensuring the core ledger remains responsive and audit trails immutable.
 
 ---
